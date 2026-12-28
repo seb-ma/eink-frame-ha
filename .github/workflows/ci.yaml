@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # The tests mock the hardware: neither the native addons nor BSEC are needed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+          cache: true
+      - name: Install dependencies
+        run: deno install --frozen --allow-scripts=npm:sharp,npm:@biomejs/biome
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "1"
+      - name: Type-check
+        run: deno task check
+      - name: Test
+        run: deno task test
+      - name: Lint
+        run: deno run -A npm:@biomejs/biome ci

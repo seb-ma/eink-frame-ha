@@ -1,0 +1,29 @@
+{
+    "mock": false,
+    "vcomEink": 1480,
+
+    "delayInSec": 60,
+    "fullRefreshIntervalSec": 60,
+
+    "homeAssistantUrl": "http://localhost:8123",
+    "homeAssistantToken": "see https://developers.home-assistant.io/docs/auth_api/#long-lived-access-token",
+    "dashboardPath": ["/dashboard-eink/eink", "/dashboard-eink/eink-2"],
+    "dashboardName": ["Home", "Second screen"],
+    "lang": "en",
+    "theme": "",
+    "zoom": 1.2,
+
+    "serverPort": 8080,
+
+    "touchPad": {
+        "enabled": true,
+        "address": "0x5a",
+        "touchThreshold": 12,
+        "releaseThreshold": 6
+    },
+    "bme680": {
+        "enabled": true,
+        "address": "0x77",
+        "temperatureOffset": 1.3255
+    }
+}

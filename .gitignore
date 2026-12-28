@@ -1,0 +1,14 @@
+# Build, Debug & Tests coverage
+build/
+node_modules/
+
+# Environnement specific and secrets
+config.json
+# Runtime data (BSEC state: days of air-quality calibration)
+data/
+
+
+# BSEC library
+third-party/bsec*
+# Local editor settings (deployment target)
+.vscode/settings.json

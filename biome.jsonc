@@ -1,0 +1,68 @@
+{
+	"css": {
+		"formatter": { "enabled": true },
+		"linter": { "enabled": true }
+	},
+	"files": {
+		"includes": ["**", "!**/build", "!**/node_modules"]
+	},
+	"formatter": {
+		"attributePosition": "auto",
+		"formatWithErrors": false,
+		"indentStyle": "tab",
+		"indentWidth": 2,
+		"lineWidth": 120
+	},
+	"html": {
+		"formatter": {
+			"enabled": true
+		}
+	},
+	"javascript": {
+		"globals": ["Deno"]
+	},
+	"linter": {
+		"rules": {
+			"a11y": "error",
+			"complexity": {
+				"noExcessiveCognitiveComplexity": "error",
+				"noExcessiveNestedTestSuites": "error",
+				"noVoid": "error"
+			},
+			"nursery": {
+				"recommended": true
+			},
+			"performance": "error",
+			"security": {
+				"preset": "all",
+				"noSecrets": { "level": "error", "options": { "entropyThreshold": 50 } }
+			},
+			"style": {
+				"noCommonJs": "error",
+				"noExportedImports": "error",
+				"noInferrableTypes": "error",
+				"noParameterAssign": "error",
+				"noUselessElse": "error",
+				"noUnusedTemplateLiteral": "error",
+				"useAsConstAssertion": "error",
+				"useConsistentMemberAccessibility": {
+					"level": "error",
+					"options": {
+						"accessibility": "explicit"
+					}
+				},
+				"useDefaultParameterLast": "error",
+				"useDefaultSwitchClause": "error",
+				"useEnumInitializers": "error",
+				"useFilenamingConvention": "error",
+				"useNamingConvention": "error",
+				"useNumberNamespace": "error",
+				"useSelfClosingElements": "error",
+				"useSingleVarDeclarator": "error"
+			},
+			"suspicious": {
+				"recommended": true
+			}
+		}
+	}
+}

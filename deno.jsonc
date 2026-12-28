@@ -1,0 +1,57 @@
+{
+	"nodeModulesDir": "auto",
+	"imports": {
+		"puppeteer-core": "npm:puppeteer-core@^26.3.0",
+		"sharp": "npm:sharp@^0.35.6",
+		// build
+		"node-addon-api": "npm:node-addon-api@^8.9.2",
+		"node-gyp": "npm:node-gyp@^13.2.0",
+		// dev
+		"@biomejs/biome": "npm:@biomejs/biome@^2.6.11",
+		"@types/deno": "npm:@types/deno@^2.7.1",
+		"@types/node": "npm:@types/node@^26.6.12"
+	},
+	"tasks": {
+		"build": {
+			"description": "Install dependencies and build the native addons (spi.node, i2c.node)",
+			"command": "deno install --allow-import --allow-scripts=npm:sharp,npm:puppeteer-core,npm:@biomejs/biome; deno run -A npm:node-gyp rebuild"
+		},
+		"clean": {
+			"description": "Remove what `deno task build` downloads and generates (keeps third-party/, config.json and data/)",
+			"command": "rm -rf build node_modules"
+		},
+		"start": {
+			"description": "Run the application: e-ink display, touch pads, BME680 sensor and HTTP API",
+			"command": "deno run --v8-flags=--expose-gc --allow-all src/main.ts"
+		},
+		"check": {
+			"description": "Type-check the sources",
+			"command": "deno check src/main.ts src/**/*.test.ts"
+		},
+		"test": {
+			"description": "Run the unit tests",
+			"command": "deno test --allow-read --allow-write --allow-env --allow-net"
+		},
+		"lint": {
+			"description": "Lint and format code",
+			"command": "deno run -A npm:@biomejs/biome check --write"
+		},
+		"update:deps": {
+			"description": "Check libraries to update",
+			"command": "deno update --latest"
+		}
+	},
+	"compilerOptions": {
+		"lib": ["dom", "deno.ns"]
+	},
+	"exclude": ["build/", "node_modules/"],
+	"fmt": {
+		"indentWidth": 2,
+		"lineWidth": 120,
+		"proseWrap": "preserve",
+		"semiColons": true,
+		"singleQuote": false,
+		"trailingCommas": "always",
+		"useTabs": true
+	}
+}
