@@ -16,12 +16,12 @@ The `User.Drawings` layer shows the areas to keep free: the Pi Zero power plug a
 
 3D renders from KiCad. The display and frame are a simplified model.
 
-| With the display (exploded)                                            | Front of the frame                              |
-| ---------------------------------------------------------------------- | ----------------------------------------------- |
+| With the display (exploded)                                                   | Front of the frame                                    |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------- |
 | ![Exploded view: frame and display above the board](images/view-exploded.png) | ![Front of the framed display](images/view-front.png) |
 
-| Without the display                                                  | Board alone                                |
-| -------------------------------------------------------------------- | ------------------------------------------ |
+| Without the display                                                        | Board alone                          |
+| -------------------------------------------------------------------------- | ------------------------------------ |
 | ![Board with the Raspberry Pi and the HAT](images/view-without-screen.png) | ![Bare board](images/view-board.png) |
 
 ## Files
