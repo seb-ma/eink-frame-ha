@@ -1,0 +1,8 @@
+(footprint "Module_RaspberryPi_Zero2W"
+  (version 20241229)
+  (generator "eink")
+  (layer "F.Cu")
+  (descr "Raspberry Pi Zero 2 W, mounted upside down")
+  (attr board_only exclude_from_bom allow_missing_courtyard)
+  (model "${KIPRJMOD}/lib/3dmodels/rpi_zero_2w.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
+)

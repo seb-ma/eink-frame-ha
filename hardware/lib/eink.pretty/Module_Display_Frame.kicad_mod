@@ -1,0 +1,8 @@
+(footprint "Module_Display_Frame"
+  (version 20241229)
+  (generator "eink")
+  (layer "F.Cu")
+  (descr "7.8 inch panel and picture frame")
+  (attr board_only exclude_from_pos_files exclude_from_bom allow_missing_courtyard)
+  (model "${KIPRJMOD}/lib/3dmodels/epd_frame.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
+)

@@ -1,0 +1,8 @@
+(footprint "Module_IT8951_HAT"
+  (version 20241229)
+  (generator "eink")
+  (layer "F.Cu")
+  (descr "Waveshare IT8951 driver HAT (B)")
+  (attr board_only exclude_from_bom allow_missing_courtyard)
+  (model "${KIPRJMOD}/lib/3dmodels/it8951_hat_b.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
+)
