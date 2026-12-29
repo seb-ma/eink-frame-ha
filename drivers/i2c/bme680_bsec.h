@@ -1,5 +1,7 @@
 /*
- * bme680_bsec - BME680 environmental sensor driven by Bosch's BSEC 2.x library.
+ * bme680_bsec - BME680 or BME688 environmental sensor driven by Bosch's BSEC 2.x
+ * library. The two sensors are told apart at run time: each has its own BSEC
+ * configuration and state file.
  *
  * Replaces Bosch's example integration layer (examples/bsec_iot_example/
  * bsec_integration.c) with a single-sensor implementation, so that no Bosch file
@@ -49,6 +51,8 @@ typedef struct
     float       temp_offset;  /* self-heating compensation, degrees Celsius */
     const char *config_file;  /* serialized BSEC configuration, NULL = BSEC defaults */
     const char *state_file;   /* where the learned BSEC state is persisted, NULL = no persistence */
+    const char *config_file_688; /* same as config_file, used when the sensor is a BME688 */
+    const char *state_file_688;  /* same as state_file, used when the sensor is a BME688 */
 } bme680_options_t;
 
 /*

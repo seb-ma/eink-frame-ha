@@ -1,8 +1,8 @@
 /*
- * i2c_addon - Node-API glue exposing the shared I2C bus and its two devices
- * (MPR121 touch pads, BME680 sensor) to JavaScript.
+ * i2c_addon - Node-API glue exposing the shared I2C bus and its devices (touch
+ * controller: MPR121 or AT42QT2120; sensor: BME680 or BME688) to JavaScript.
  *
- * ONE addon on purpose: the two devices share the BSC1 peripheral, so they must
+ * ONE addon on purpose: the devices share the BSC1 peripheral, so they must
  * be driven by one owner (see i2c/i2c_bus.h). Everything here is synchronous and
  * must be called from the thread that called open(); the TypeScript side
  * (src/i2c/i2cService.ts) schedules the calls.
@@ -16,6 +16,7 @@
 
 extern "C"
 {
+#include "at42qt2120.h"
 #include "bme680_bsec.h"
 #include "i2c_bus.h"
 #include "mpr121.h"
@@ -118,6 +119,25 @@ Napi::Value Mpr121SetThresholds(const Napi::CallbackInfo &info)
 }
 
 /* ------------------------------------------------------------------- */
+/* AT42QT2120                                                           */
+/* ------------------------------------------------------------------- */
+
+/* at42Begin(threshold): boolean */
+Napi::Value At42Begin(const Napi::CallbackInfo &info)
+{
+  double threshold;
+  if (!ReadNumber(info, 0, &threshold))
+    return info.Env().Undefined();
+  return Napi::Boolean::New(info.Env(), at42qt2120_begin(static_cast<uint8_t>(threshold)) == 0);
+}
+
+/* at42Touched(): 12-bit mask of the touched channels, -1 on bus error. */
+Napi::Value At42Touched(const Napi::CallbackInfo &info)
+{
+  return Napi::Number::New(info.Env(), at42qt2120_touched());
+}
+
+/* ------------------------------------------------------------------- */
 /* BME680                                                               */
 /* ------------------------------------------------------------------- */
 
@@ -135,6 +155,8 @@ Napi::Value Bme680Begin(const Napi::CallbackInfo &info)
 
   std::string configFile;
   std::string stateFile;
+  std::string configFile688;
+  std::string stateFile688;
   bme680_options_t native = {};
 
   native.i2c_address = static_cast<uint8_t>(options.Get("address").ToNumber().Uint32Value());
@@ -149,6 +171,16 @@ Napi::Value Bme680Begin(const Napi::CallbackInfo &info)
   {
     stateFile = options.Get("stateFile").As<Napi::String>().Utf8Value();
     native.state_file = stateFile.c_str();
+  }
+  if (options.Get("configFile688").IsString())
+  {
+    configFile688 = options.Get("configFile688").As<Napi::String>().Utf8Value();
+    native.config_file_688 = configFile688.c_str();
+  }
+  if (options.Get("stateFile688").IsString())
+  {
+    stateFile688 = options.Get("stateFile688").As<Napi::String>().Utf8Value();
+    native.state_file_688 = stateFile688.c_str();
   }
 
   char err[kErrorLength] = "";
@@ -213,6 +245,9 @@ Napi::Object Init(Napi::Env env, Napi::Object exports)
   exports.Set("mpr121FilteredData", Napi::Function::New(env, Mpr121FilteredData));
   exports.Set("mpr121BaselineData", Napi::Function::New(env, Mpr121BaselineData));
   exports.Set("mpr121SetThresholds", Napi::Function::New(env, Mpr121SetThresholds));
+
+  exports.Set("at42Begin", Napi::Function::New(env, At42Begin));
+  exports.Set("at42Touched", Napi::Function::New(env, At42Touched));
 
   exports.Set("bme680Begin", Napi::Function::New(env, Bme680Begin));
   exports.Set("bme680Step", Napi::Function::New(env, Bme680Step));

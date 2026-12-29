@@ -19,7 +19,8 @@
         "enabled": true,
         "address": "0x5a",
         "touchThreshold": 12,
-        "releaseThreshold": 6
+        "releaseThreshold": 6,
+        "keyThreshold": 10
     },
     "bme680": {
         "enabled": true,

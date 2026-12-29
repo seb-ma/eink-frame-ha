@@ -197,6 +197,8 @@ export class ScriptedBackend implements I2cBackend {
 	public masks: number[] = [0];
 	/** Number of `mpr121Begin` calls that find no device. */
 	public padsMissing = 0;
+	/** Whether an AT42QT2120 answers; its channel masks come from `masks` too. */
+	public at42Present = false;
 	/** Number of `bme680Begin` calls that throw. */
 	public sensorMissing = 0;
 	/** Makes the bus fail (`open` throws). */
@@ -230,6 +232,15 @@ export class ScriptedBackend implements I2cBackend {
 	public mpr121Touched(): number {
 		if (this.padErrors) return -1;
 		return this.masks.length > 1 ? (this.masks.shift() as number) : this.masks[0];
+	}
+
+	public at42Begin(): boolean {
+		this.calls.push("at42Begin");
+		return this.at42Present;
+	}
+
+	public at42Touched(): number {
+		return this.mpr121Touched();
 	}
 
 	public mpr121FilteredData(): number {

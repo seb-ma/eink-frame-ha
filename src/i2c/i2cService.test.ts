@@ -3,6 +3,7 @@ import { assert, assertEquals } from "jsr:@std/assert@^1";
 import { FakeTime } from "jsr:@std/testing@^1/time";
 import { ScriptedBackend } from "../testing/fakes.ts";
 import { I2cService, MAX_SENSOR_ERRORS, RETRY_DELAY_MS, TICK_MS } from "./i2cService.ts";
+import { AT42_CHANNEL_PADS, at42PadMask } from "./padEdges.ts";
 
 const touchPad = { enabled: true, address: 0x5a, touchThreshold: 12, releaseThreshold: 6 };
 const bme680 = { enabled: true, address: 0x77, temperatureOffset: 1.3, configFile: "c", stateFile: "s" };
@@ -161,3 +162,31 @@ Deno.test("stop() saves the sensor state, releases the bus and ends the polling"
 		await time.tickAsync(TICK_MS * 10);
 		assertEquals(touches, []);
 	}));
+
+Deno.test("without an MPR121, an AT42QT2120 is used and its channels are turned into pads", () =>
+	withService({ sensor: false }, async ({ backend, service, time, touches }) => {
+		backend.padsMissing = 1;
+		backend.at42Present = true;
+		// Channel 8 is wired where pad 0 was, channel 0 where pad 7 was.
+		backend.masks = [0, 1 << 8, 0, 1 << 0, 0, 1 << 11];
+		service.start();
+		await time.tickAsync(TICK_MS * 10);
+		assertEquals(touches, [0, 7, 11]);
+	}));
+
+Deno.test("an MPR121 is used when present, without looking for another controller", () =>
+	withService({ sensor: false }, async ({ backend, service, time }) => {
+		backend.at42Present = true;
+		service.start();
+		await time.tickAsync(TICK_MS * 3);
+		assert(!backend.calls.includes("at42Begin"));
+	}));
+
+Deno.test("each pad is wired to exactly one channel of the AT42QT2120", () => {
+	assertEquals(
+		AT42_CHANNEL_PADS.toSorted((a, b) => a - b),
+		[...Array(12).keys()],
+	);
+	assertEquals(at42PadMask(0xfff), 0xfff);
+	assertEquals(at42PadMask(0), 0);
+});

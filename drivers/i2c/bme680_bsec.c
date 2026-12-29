@@ -897,6 +897,8 @@ int bme680_open(const bme680_options_t *options, char *err, size_t err_len)
     size_t inst_size;
     bsec_library_return_t status;
     bsec_version_t ver;
+    const char *config_file;
+    int is_688;
 
     if (g.opened)
         return 0;
@@ -912,12 +914,6 @@ int bme680_open(const bme680_options_t *options, char *err, size_t err_len)
     g.temp_offset = options->temp_offset;
     g.op_mode     = BME68X_SLEEP_MODE;
 
-    if (copy_path(g.state_file, options->state_file) != 0)
-    {
-        set_error(err, err_len, "state file path is too long");
-        return -1;
-    }
-
     g.dev.intf     = BME68X_I2C_INTF;
     g.dev.intf_ptr = &g.i2c_addr; /* read by the bus callbacks */
     g.dev.read     = bus_read;
@@ -928,6 +924,19 @@ int bme680_open(const bme680_options_t *options, char *err, size_t err_len)
     if (bme68x_init(&g.dev) != BME68X_OK)
     {
         explain_init_failure(err, err_len);
+        memset(&g, 0, sizeof(g));
+        return -1;
+    }
+
+    /* A BME688 is the "high gas" variant of the family. What BSEC learned on
+     * one sensor must not be given to the other. */
+    is_688 = g.dev.variant_id == BME68X_VARIANT_GAS_HIGH;
+    config_file = is_688 ? options->config_file_688 : options->config_file;
+    fprintf(stderr, "bme680: %s detected\n", is_688 ? "BME688" : "BME680");
+
+    if (copy_path(g.state_file, is_688 ? options->state_file_688 : options->state_file) != 0)
+    {
+        set_error(err, err_len, "state file path is too long");
         memset(&g, 0, sizeof(g));
         return -1;
     }
@@ -956,7 +965,7 @@ int bme680_open(const bme680_options_t *options, char *err, size_t err_len)
         fprintf(stderr, "bme680: BSEC library %u.%u.%u.%u, instance %zu bytes\n", ver.major, ver.minor,
                 ver.major_bugfix, ver.minor_bugfix, inst_size);
 
-    n_config = (options->config_file != NULL) ? config_load(options->config_file, config, sizeof(config)) : 0;
+    n_config = (config_file != NULL) ? config_load(config_file, config, sizeof(config)) : 0;
     if (n_config != 0)
     {
         status = bsec_set_configuration_m(g.bsec, config, n_config, work, sizeof(work));

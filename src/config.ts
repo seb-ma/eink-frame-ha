@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 /** Root of the project: the directory holding `config.json`, `build/`, `data/`. */
 export const PROJECT_ROOT = fileURLToPath(new URL("../", import.meta.url));
 
-/** Capacitive touch pads (MPR121) used to switch dashboard. */
+/** Capacitive touch pads (MPR121 or AT42QT2120) used to switch dashboard. */
 export interface TouchPadConfig {
 	/** Whether the pads are used at all. */
 	enabled: boolean;
@@ -21,9 +21,11 @@ export interface TouchPadConfig {
 	touchThreshold: number;
 	/** Deviation from the baseline under which a pad counts as released. */
 	releaseThreshold: number;
+	/** AT42QT2120 only: counts above the reference for a pad to be touched, 1 to 255. */
+	keyThreshold?: number;
 }
 
-/** Environmental sensor (BME680 + Bosch BSEC). */
+/** Environmental sensor (BME680 or BME688 + Bosch BSEC). */
 export interface Bme680Config {
 	/** Whether the sensor is used at all. */
 	enabled: boolean;
@@ -35,6 +37,10 @@ export interface Bme680Config {
 	configFile: string;
 	/** Where BSEC persists what it learned about the air (calibration takes days). */
 	stateFile: string;
+	/** Same as `configFile`, for a BME688. */
+	bme688ConfigFile?: string;
+	/** Same as `stateFile`, for a BME688. */
+	bme688StateFile?: string;
 }
 
 /** Validated content of `config.json`. */
@@ -106,6 +112,15 @@ function readSection(raw: RawConfig, key: string): RawConfig {
 	return value as RawConfig;
 }
 
+/** A threshold of 0 would leave a key of the AT42QT2120 touched for ever. */
+function readKeyThreshold(touchPad: RawConfig): number {
+	const threshold = readNumber(touchPad, "keyThreshold", 10);
+	if (!Number.isInteger(threshold) || threshold < 1 || threshold > 255) {
+		throw new Error(`config.json: "keyThreshold" must be an integer between 1 and 255`);
+	}
+	return threshold;
+}
+
 /** `dashboardPath` is one path, or a list of paths (one per touch pad). */
 function readDashboardPaths(raw: RawConfig): string[] {
 	const value = raw.dashboardPath;
@@ -164,6 +179,7 @@ export function parseConfig(raw: unknown): AppConfig {
 			address: readNumber(touchPad, "address", 0x5a),
 			touchThreshold: readNumber(touchPad, "touchThreshold", 12),
 			releaseThreshold: readNumber(touchPad, "releaseThreshold", 6),
+			keyThreshold: readKeyThreshold(touchPad),
 		},
 		bme680: {
 			enabled: readBoolean(bme680, "enabled", true),
@@ -171,6 +187,8 @@ export function parseConfig(raw: unknown): AppConfig {
 			temperatureOffset: readNumber(bme680, "temperatureOffset", 1.3255),
 			configFile: resolvePath(readString(bme680, "configFile", "build/Release/bsec_iaq.config")),
 			stateFile: resolvePath(readString(bme680, "stateFile", "data/bsec_iaq.state")),
+			bme688ConfigFile: resolvePath(readString(bme680, "bme688ConfigFile", "build/Release/bme688/bsec_iaq.config")),
+			bme688StateFile: resolvePath(readString(bme680, "bme688StateFile", "data/bsec_iaq_688.state")),
 		},
 	};
 }

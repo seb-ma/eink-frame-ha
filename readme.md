@@ -3,12 +3,17 @@
 This application displays a [Home Assistant](https://www.home-assistant.io/) dashboard on a eInk display (driver it8951) connected to a Raspberry.
 
 This is only the software part.\
-The hardware part used is described in following project: https://github.com/seb-ma/eInkFrame
+Two boards are supported, and told apart at run time:
+
+| Board                                                 | Touch controller | Air-quality sensor |
+| ----------------------------------------------------- | ---------------- | ------------------ |
+| [eInkFrame](https://github.com/seb-ma/eInkFrame)      | MPR121           | BME680             |
+| [hardware/](hardware/README.md) (not built or tested) | AT42QT2120       | BME688             |
 
 ## How it works
 
 One process (Deno) does everything: it shows the dashboard on the e-ink panel, reads the touch pads and the air-quality sensor, and serves the sensor values over HTTP.
-There is no separate sensor program or temporary file any more: the two I2C devices (MPR121 touch pad and BME680 sensor) are handled by the same loop, because the Raspberry I2C controller cannot arbitrate between two programs.
+There is no separate sensor program or temporary file any more: the two I2C devices (touch controller and air-quality sensor) are handled by the same loop, because the Raspberry I2C controller cannot arbitrate between two programs.
 
 ### Display pipeline
 
@@ -20,11 +25,11 @@ There is no separate sensor program or temporary file any more: the two I2C devi
 
 ### Touch pads
 
-The MPR121 pads are polled every 100 ms. Pad _n_ shows the *n*th path of `dashboardPath`. Pressing a pad cancels the capture in progress (it would show a page that is being left), navigates to the new dashboard and starts again from a full refresh. Several presses in a row (300 ms) are merged and only the last one is acted on.
+The pads are polled every 100 ms, from the MPR121 or, when none answers, from the AT42QT2120. On the latter, only one pad of the twelve reports a touch at a time (adjacent key suppression), and its channels are renumbered so that a given place of the frame keeps the same pad number on both boards. Pad _n_ shows the *n*th path of `dashboardPath`. Pressing a pad cancels the capture in progress (it would show a page that is being left), navigates to the new dashboard and starts again from a full refresh. Several presses in a row (300 ms) are merged and only the last one is acted on.
 
 ### Air-quality sensor
 
-The BME680 is read with Bosch's BSEC library, which computes the IAQ index, the CO2 and VOC equivalents and compensated temperature and humidity. The latest values are served by the HTTP API (see below), so a Home Assistant sensor can poll them.
+The BME680 or BME688 is read with Bosch's BSEC library, which computes the IAQ index, the CO2 and VOC equivalents and compensated temperature and humidity. The latest values are served by the HTTP API (see below), so a Home Assistant sensor can poll them.
 BSEC learns its calibration over several days: its state is saved in `data/bsec_iaq.state` (every ~1 hour and on shutdown) and restored at the next start. Do not delete this folder.
 
 ### Robustness
@@ -83,7 +88,7 @@ _Note: nodejs is needed (in addition of deno) due to gyp compilation_
 
 Download the [BSEC software package from Bosch](https://www.bosch-sensortec.com/bst/products/all_products/bsec) and put it into ./third-party folder, then unpack it.
 
-The BSEC architecture and configuration default to a Raspberry Pi 4 (`RaspberryPi/PiFour_Armv8`, `bme680_iaq_33v_3s_4d`).
+The BSEC architecture and configuration default to a Raspberry Pi 4 (`RaspberryPi/PiFour_Armv8`, `bme680_iaq_33v_3s_4d` for a BME680, `bme688_iaq_33v_3s_4d` for a BME688, changed with `BSEC_CONFIG` and `BSEC_CONFIG_688`).
 Override them when building if needed: `BSEC_DIR`, `BSEC_ARCH`, `BSEC_CONFIG` (environment variables read by [binding.gyp](binding.gyp)).
 
 #### Configure and compile
@@ -112,8 +117,8 @@ Copy [config.json.sample](config.json.sample) to `config.json` and set the varia
 | `dashboardName`                          | last part of each path             | Names of the dashboards, same order. Shown while a dashboard is loading after a press                                  |
 | `lang`, `theme`, `zoom`                  | `""`, `""`, `1`                    | Frontend settings applied to the dashboard                                                                             |
 | `serverPort`                             | `8080`                             | Port of the HTTP API                                                                                                   |
-| `touchPad`                               | enabled, `0x5a`, thresholds 12 / 6 | MPR121                                                                                                                 |
-| `bme680`                                 | enabled, `0x77`, offset `1.3255`   | BME680; `configFile` and `stateFile` (default `data/bsec_iaq.state`) are optional                                      |
+| `touchPad`                               | enabled, `0x5a`, thresholds 12 / 6 | `address` and the two thresholds are for the MPR121; `keyThreshold` (default 10) is for the AT42QT2120 (at `0x1c`)     |
+| `bme680`                                 | enabled, `0x77`, offset `1.3255`   | BME680 or BME688; `configFile`, `stateFile`, `bme688ConfigFile` and `bme688StateFile` are optional                     |
 
 ### Architecture
 

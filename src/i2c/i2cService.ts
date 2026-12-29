@@ -1,8 +1,8 @@
 /**
  * The single owner of the I2C bus.
  *
- * Two devices live on the bus: the MPR121 touch pads (polled every tick) and the
- * BME680 air quality sensor (advanced every tick by a small state machine, see
+ * Two devices live on the bus: the touch pad controller (MPR121 or AT42QT2120,
+ * whichever answers, polled every tick) and the BME680 or BME688 air quality sensor (advanced every tick by a small state machine, see
  * `drivers/i2c/bme680_bsec.c`). They used to be driven by two programs, which
  * corrupted each other's transactions because the Raspberry Pi I2C peripheral has
  * no arbitration. Everything now goes through this class: one loop, one thread,
@@ -23,7 +23,7 @@ import { dirname } from "node:path";
 import type { Bme680Config, TouchPadConfig } from "../config.ts";
 import type { Bme680Reading, TimedReading } from "../sensors/bme680Reading.ts";
 import type { I2cBackend } from "./native.ts";
-import { PadEdgeDetector } from "./padEdges.ts";
+import { at42PadMask, PadEdgeDetector } from "./padEdges.ts";
 
 /** Period of the loop, in ms. */
 export const TICK_MS = 100;
@@ -41,6 +41,9 @@ const MAX_TOUCH_ERRORS = 10;
  */
 export const MAX_SENSOR_ERRORS = 5;
 
+/** Detection threshold of the AT42QT2120 when the configuration does not set one. */
+export const DEFAULT_KEY_THRESHOLD = 10;
+
 /** A device on the bus, as the loop sees it. */
 interface I2cDevice {
 	readonly name: string;
@@ -52,11 +55,16 @@ interface I2cDevice {
 	close(): void;
 }
 
-/** The MPR121 touch pads. */
+/**
+ * The touch pads. Which controller is on the bus depends on the board: it is
+ * found out each time the device is opened.
+ */
 class TouchPadDevice implements I2cDevice {
-	public readonly name = "MPR121 touch pads";
+	public name = "touch pads";
 	private readonly edges = new PadEdgeDetector();
 	private consecutiveErrors = 0;
+	/** Mask of the touched pads, -1 on bus error. */
+	private readPads: () => number = () => 0;
 
 	public constructor(
 		private readonly backend: I2cBackend,
@@ -67,17 +75,24 @@ class TouchPadDevice implements I2cDevice {
 	public open(): void {
 		this.edges.reset();
 		this.consecutiveErrors = 0;
-		const ready = this.backend.mpr121Begin(
-			this.config.address,
-			this.config.touchThreshold,
-			this.config.releaseThreshold,
-			true,
-		);
-		if (!ready) throw new Error(`no MPR121 answering at 0x${this.config.address.toString(16)}`);
+		const { address, touchThreshold, releaseThreshold, keyThreshold = DEFAULT_KEY_THRESHOLD } = this.config;
+
+		if (this.backend.mpr121Begin(address, touchThreshold, releaseThreshold, true)) {
+			this.name = "touch pads (MPR121)";
+			this.readPads = () => this.backend.mpr121Touched();
+		} else if (this.backend.at42Begin(keyThreshold)) {
+			this.name = "touch pads (AT42QT2120)";
+			this.readPads = () => {
+				const channels = this.backend.at42Touched();
+				return channels < 0 ? channels : at42PadMask(channels);
+			};
+		} else {
+			throw new Error(`no MPR121 at 0x${address.toString(16)} and no AT42QT2120 at 0x1c`);
+		}
 	}
 
 	public poll(): void {
-		const mask = this.backend.mpr121Touched();
+		const mask = this.readPads();
 
 		if (mask < 0) {
 			// A single failed transaction is noise; a run of them is a dead device.
@@ -92,9 +107,9 @@ class TouchPadDevice implements I2cDevice {
 	public close(): void {}
 }
 
-/** The BME680 sensor, with BSEC. */
+/** The BME680 or BME688 sensor, with BSEC. */
 class Bme680Device implements I2cDevice {
-	public readonly name = "BME680 sensor";
+	public readonly name = "BME68x sensor";
 	private consecutiveErrors = 0;
 
 	public constructor(
@@ -111,6 +126,8 @@ class Bme680Device implements I2cDevice {
 			temperatureOffset: this.config.temperatureOffset,
 			configFile: this.config.configFile,
 			stateFile: this.config.stateFile,
+			configFile688: this.config.bme688ConfigFile,
+			stateFile688: this.config.bme688StateFile,
 		});
 	}
 
@@ -135,12 +152,13 @@ class Bme680Device implements I2cDevice {
 
 	/** The addon writes the BSEC state there but does not create directories. */
 	private createStateDirectory(): void {
-		const { stateFile } = this.config;
-		if (!stateFile) return;
-		try {
-			Deno.mkdirSync(dirname(stateFile), { recursive: true });
-		} catch (error) {
-			console.warn("i2c: the BSEC state cannot be saved:", (error as Error).message);
+		for (const stateFile of [this.config.stateFile, this.config.bme688StateFile]) {
+			if (!stateFile) continue;
+			try {
+				Deno.mkdirSync(dirname(stateFile), { recursive: true });
+			} catch (error) {
+				console.warn("i2c: the BSEC state cannot be saved:", (error as Error).message);
+			}
 		}
 	}
 }

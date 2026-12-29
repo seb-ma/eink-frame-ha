@@ -32,6 +32,10 @@
 			"description": "Run the unit tests",
 			"command": "deno test --allow-read --allow-write --allow-env --allow-net"
 		},
+		"test:drivers": {
+			"description": "Compile and run the native driver tests against a simulated I2C bus",
+			"command": "mkdir -p build && gcc -Wall -Wextra -Werror -Idrivers -Idrivers/i2c drivers/i2c/test/at42qt2120_test.c drivers/i2c/at42qt2120.c -o build/at42qt2120_test && build/at42qt2120_test"
+		},
 		"lint": {
 			"description": "Lint and format code",
 			"command": "deno run -A npm:@biomejs/biome check --write"

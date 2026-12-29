@@ -16,6 +16,10 @@ export interface Bme680NativeOptions {
 	configFile?: string;
 	/** Where the BSEC state is loaded from and saved to; no persistence when absent. */
 	stateFile?: string;
+	/** Same as `configFile`, used when the sensor turns out to be a BME688. */
+	configFile688?: string;
+	/** Same as `stateFile`, used when the sensor turns out to be a BME688. */
+	stateFile688?: string;
 }
 
 /**
@@ -39,6 +43,11 @@ export interface I2cBackend {
 	mpr121BaselineData(channel: number): number;
 	/** Sets the touch and release thresholds of every pad. @returns False on bus error. */
 	mpr121SetThresholds(touch: number, release: number): boolean;
+
+	/** Resets and configures the AT42QT2120. @returns False when no AT42QT2120 answers. */
+	at42Begin(threshold: number): boolean;
+	/** @returns A 12-bit mask of the touched channels (bit n = channel n), -1 on bus error. */
+	at42Touched(): number;
 
 	/** Initializes the sensor and BSEC. @throws When the sensor or BSEC cannot be initialized. */
 	bme680Begin(options: Bme680NativeOptions): void;
@@ -80,6 +89,8 @@ export function createMockBackend(): I2cBackend {
 		mpr121FilteredData: () => 0,
 		mpr121BaselineData: () => 0,
 		mpr121SetThresholds: () => true,
+		at42Begin: () => true,
+		at42Touched: () => 0,
 		bme680Begin: () => {
 			nextReadingAt = 0;
 		},
